@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#040919"><title>送给我的女孩 · Merry Christmas</title>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#040919"><link rel="icon" href="data:,"><title>送给我的女孩 · Merry Christmas</title>
 <!-- Copyright 2015 The Great Vibes Pro Project Authors (https://github.com/googlefonts/great-vibes)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -164,6 +164,82 @@ section span:first-child{font-size:1.08em;color:#ffe3b1}
 <script>
 'use strict';
 const $=s=>document.querySelector(s),c=$('canvas'),bg=$('#lake'),btn=$('#wish'),repeat=$('#back'),gl=c.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:true,powerPreference:'high-performance'});
+let launchAt=0,air;
+function sceneTime(local,dt,scale=1){
+ if(!ac||ac.state!=='running'||!launchAt)return local+dt;
+ const p=Math.max(0,ac.currentTime-launchAt);
+ return Math.max(local,p+Math.min(p,5.5)*(scale-1))
+}
+function opening(at){
+ const fx=ac.createGain();fx.connect(send);
+ if(!air){
+  air=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);
+  const d=air.getChannelData(0);let seed=1912;
+  for(let n=0;n<d.length;n++){seed=(seed*16807)%2147483647;d[n]=seed/1073741824-1}
+ }
+ function shape(src,start,duration,attack,level,left,right,up=false){
+  let v=ac.createGain(),p=ac.createStereoPanner?.(),s=at+start;
+  v.gain.setValueAtTime(.00001,s);
+  if(up)v.gain.exponentialRampToValueAtTime(level*.15,s+attack*.43);
+  v.gain.linearRampToValueAtTime(level,s+attack);
+  v.gain.exponentialRampToValueAtTime(.00001,s+duration);
+  src.connect(v);
+  if(p){p.pan.setValueAtTime(left,s);p.pan.linearRampToValueAtTime(right,s+duration*.84);v.connect(p);p.connect(fx)}
+  else v.connect(fx);
+ }
+ function wind(s,d,a,g,low,high,q,x,y){
+  const source=ac.createBufferSource(),filter=ac.createBiquadFilter();source.buffer=air;
+  filter.type='bandpass';filter.Q.value=q;filter.frequency.setValueAtTime(low,at+s);
+  filter.frequency.exponentialRampToValueAtTime(high,at+s+a);
+  filter.frequency.exponentialRampToValueAtTime(Math.max(120,high*.36),at+s+d);
+  source.connect(filter);shape(filter,s,d,a,g,x,y,a>.2);
+  source.start(at+s,(s*.31)%(.95*(3-d)));source.stop(at+s+d+.01)
+ }
+ function sine(s,d,a,g,f,f2,x=0){
+  const o=ac.createOscillator();o.frequency.setValueAtTime(f,at+s);
+  if(f2!==f)o.frequency.exponentialRampToValueAtTime(f2,at+s+Math.min(.22,d*.81));
+  shape(o,s,d,a,g,x,x);o.start(at+s);o.stop(at+s+d+.01)
+ }
+ function crystal(s,key,g,x,len=1.7){
+  let freq=440*2**((key-69)/12);
+  for(let [ratio,level,dec] of [[1,1,1],[1.002,.36,.82],[2.013,.27,.52],[3.96,.095,.33],[5.47,.055,.18]])
+    sine(s,len*dec,.004,g*level,freq*ratio,freq*ratio,x)
+ }
+ // Wax seal releases, followed by two short folds of paper.
+ sine(0,.16,.002,.24,650,136);
+ wind(.002,.075,.003,.39,2300,4700,.65,-.07,.08);
+ for(let i=0;i<10;i++)wind(.046+i*.024,.092,.007,.074+.045*Math.sin(2*i),940,2550+1300*Math.sin(i),.72,-.18,.23);
+ wind(.05,.47,.085,.23,760,3050,.78,-.48,.35);
+ crystal(.12,86,.135,-.12,2.1);crystal(.24,93,.084,.22,1.85);
+ // A pair of air sweeps crosses the stereo field with the two spirals.
+ wind(.15,1.92,.64,.48,190,960,.83,-.87,.77);
+ wind(.51,1.74,.39,.125,1300,4100,1.1,-.77,.96);
+ wind(1.17,2.32,1.01,.52,265,1390,1.22,.89,-.93);
+ wind(1.44,2.32,.93,.135,1900,5900,1.13,.8,-.96);
+ for(let [i,n] of [74,78,81,86,90,93,97,102].entries())
+   crystal(.49+i*.154,n,.057-i*.003,-.65+i*.18,1.46);
+ for(let [i,n] of [97,93,90,86,81,78].entries())
+   crystal(1.89+i*.139,n,.039,.59-i*.23,1.26);
+ // Draw breath as the camera pulls back. Leave a gap before the downbeat.
+ wind(2.65,2.86,1.75,.47,125,1110,.78,-.42,.37);
+ wind(3.52,1.98,1.57,.18,1040,5160,1.14,-.1,.24);
+ for(let [i,n] of [64,69,73,76,81,83,88,93,97].entries())
+   crystal(3.62+1.52*(1-(1-i/9)**1.58),n,.036+i*.003,.54*Math.sin(i*.94),1.23);
+ // Deep resonant D, bright bell and an airy tail at the star's flash.
+ sine(5.49,1.65,.013,.32,164,73.42);
+ sine(5.5,1.37,.01,.177,294,146.84);
+ wind(5.488,2.56,.032,.45,1600,460,.72,0,0);
+ wind(5.51,2.8,.085,.175,1880,5700,.66,-.12,.3);
+ crystal(5.5,74,.161,0,4.9);crystal(5.51,86,.116,-.23,3.9);
+ crystal(5.55,93,.074,.3,3.2);
+ for(let i=0;i<4;i++){
+  let s=5.96+.51*i,x=i%2?.56:-.56;
+  wind(s,.8,.022,.19,980,560,.8,x,x);
+  sine(s,.51,.009,.079,235,95,x);
+  for(let j=0;j<4;j++)crystal(s+.106*j,[97,93,90,86][j],.026,.85*x+.11*j,.94)
+ }
+}
+
 let ac,master,verb,send,active=false,wantsMusic=true,bar=0,next=0,timer,beginScene;
 const speaker=$('#speaker'),cover=$('#cover');
 const beat=.6875, voices=new Map();
@@ -182,7 +258,7 @@ function voice(key,bell){
 }
 function note(k,at,vol,bell=false){
  if(!k)return;
- let n=ac.createBufferSource(),gain=ac.createGain(),pan=ac.createStereoPanner?.();
+ if(bar<2)vol*=.65;let n=ac.createBufferSource(),gain=ac.createGain(),pan=ac.createStereoPanner?.();
  n.buffer=voice(k,bell);gain.gain.value=vol;n.connect(gain);
  if(pan){pan.pan.value=bell?.29:Math.min(.28,(k-62)/63);gain.connect(pan);pan.connect(send)}else gain.connect(send);
  n.start(at)
@@ -213,7 +289,7 @@ function schedule(){
  if(k!==7||i%2===0)note(notes[k],time,[.165,.088,.112,.071,.104,.078,.115,.065][k]*(i===17?.6:1));
  let melody=song[i][k];if(melody){note(melody,time,.214);if((i===2&&k===0)||(i>=2&&k%4===0&&i%2===0))note(melody+12,time+.009,.071,true)}
  }
- if(i===2)for(let [j,k] of [74,78,81,85,90].entries())note(k,next+.093*j,.072,true);
+ if(i===2&&bar>2)for(let [j,k] of [74,78,81,85,90].entries())note(k,next+.093*j,.072,true);
  bar++;next+=beat*4
  }
 }
@@ -227,13 +303,13 @@ function mixAudio(){
 function score(){
  if(!ac){
  ac=new (window.AudioContext||window.webkitAudioContext)();
- master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
+ master=ac.createGain();master.gain.value=wantsMusic?.66:0;master.connect(ac.destination);
  verb=ac.createConvolver();let impulse=ac.createBuffer(2,Math.floor(ac.sampleRate*2.68),ac.sampleRate);
  for(let c=0;c<2;c++){let d=impulse.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(2*Math.random()-1)*(1-i/d.length)**3.3}
  verb.buffer=impulse;let wet=ac.createGain();wet.gain.value=.235;verb.connect(wet);wet.connect(master);
  }else send.disconnect();
  send=ac.createGain();send.connect(master);send.connect(verb);
- ac.resume().catch(()=>{});mixAudio();clearInterval(timer);bar=0;next=ac.currentTime+.095;schedule();timer=setInterval(schedule,225)
+ ac.resume().catch(()=>{});mixAudio();clearInterval(timer);bar=0;launchAt=next=ac.currentTime+.08;opening(launchAt);schedule();timer=setInterval(schedule,225)
 }
 function restartMusic(){try{score()}catch(e){speaker.hidden=true}}
 function loveNotes(){if(!ac||!wantsMusic)return;let i=(bar+changes.length-1)%changes.length;changes[i].slice(1).forEach((n,j)=>note(n+24,ac.currentTime+.12*j,.085,true))}
@@ -378,7 +454,7 @@ function tree(t){
 function show(el,a){el.style.opacity=cl(a);el.style.visibility=a>.015?'visible':'hidden'}
 function frame(ms){
  requestAnimationFrame(frame);let dt=Math.min(.12,(ms-last)/1000);if(dt<.014)return;last=ms;
- let old=clock;clock+=dt;let t=clock;
+ let old=clock;clock=sceneTime(clock,dt,7.06/5.5);let t=clock;
  if(!drag){angle+=dt*(.236+inertia);inertia*=Math.exp(-4.2*dt)}
  m=cl(m+dt*(heart?1:-1)*.62);
  g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle=sky;g.fillRect(0,0,W,H);
@@ -391,7 +467,7 @@ function frame(ms){
  for(let [i,j,k,p] of snow){dot(i*W+14*S(p+.42*t),((j+t*(.012+.026*k))%1)*H,1+k**4*12,4,k>.88?.14:.53)}
  show(intro,ease(t/.8)*(1-ease((t-1.6)/.74)));show(head,ease((t-7.26)/1.17));show(foot,ease((t-8)/1.2));msg.classList.toggle('read',m>.66);show(msg,ease((m-.54)*2.2));show(replay,ease((t-8)/1.1)*.79)
 }
-function wish(){if(clock<7.8){clock=Math.max(clock,7.02);return}heart=!heart;if(heart)loveNotes();button.textContent=heart?'再看圣诞树':'我有句话想对你说'}
+function wish(){if(clock<7.8){return}heart=!heart;if(heart)loveNotes();button.textContent=heart?'再看圣诞树':'我有句话想对你说'}
 button.onclick=wish;replay.onclick=()=>{restartMusic();clock=angle=m=inertia=0;heart=false;bursts=[];button.textContent='我有句话想对你说'};
 canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,prev:e.clientX};inertia=0;canvas.setPointerCapture(e.pointerId)};
 canvas.onpointermove=e=>{if(!drag)return;let d=(e.clientX-drag.prev)/U;angle-=d*4.5;inertia=Math.max(-5,Math.min(5,-d*80));drag.prev=e.clientX};
@@ -656,7 +732,7 @@ function use(p){
 function show(el,a){el.style.opacity=a;el.style.visibility=a>.01?'visible':'hidden'}
 function render(ms){
  requestAnimationFrame(render);if(document.hidden){last=ms;return;}
- let dt=Math.min(.5,(ms-last)/1000);if(dt<.015)return;last=ms;t+=dt;
+ let dt=Math.min(.5,(ms-last)/1000);if(dt<.015)return;last=ms;t=sceneTime(t,dt);
  if(!drag){rot+=dt*(.165+speed);speed*=Math.exp(-dt*4);tilt*=Math.exp(-dt*3)}
  m=cl(m+dt*(wish?1:-1)*.655);
  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.bindTexture(gl.TEXTURE_2D,null);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.bindVertexArray(vao);use(prog);gl.drawArrays(gl.POINTS,0,data.length/11);
